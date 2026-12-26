@@ -46,7 +46,10 @@ interface NightBattleCIBody {
 }
 
 type ShipSelectorResult = [Partial<NightBattleShip>?, Partial<NightBattleShip>?]
-type EquipSelectorResult = Array<[Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?]>
+// poi pads empty slots with undefined
+type EquipSelectorResult = Array<
+  [Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?] | undefined
+>
 
 export default class NightBattleCIReporter extends BaseReporter implements Reporter {
   processData = (body: NightBattleCIBody, time: number) => {
@@ -69,11 +72,8 @@ export default class NightBattleCIReporter extends BaseReporter implements Repor
         const equips = _(
           (shipEquipDataSelectorFactory(shipId)(state) as EquipSelectorResult | undefined) || [],
         )
-          .filter((entry: [Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?]) => {
-            const [_equip, $equip] = entry
-            return !!_equip && !!$equip
-          })
-          .map(([_equip, $equip]) => ({ ...$equip, ..._equip }))
+          .filter((entry) => !!entry?.[0] && !!entry[1])
+          .map((entry) => ({ ...entry?.[1], ...entry?.[0] }))
           .value() as NightBattleEquip[]
         return [{ ...$ship, ..._ship } as NightBattleShip, equips]
       })

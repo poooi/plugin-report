@@ -37,7 +37,10 @@ interface AACIBattleBody {
 }
 
 type ShipSelectorResult = [Partial<AACIShip>?, Partial<AACIShip>?]
-type EquipSelectorResult = Array<[Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?]>
+// poi pads empty slots with undefined
+type EquipSelectorResult = Array<
+  [Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?] | undefined
+>
 type GetShipAACIs = (ship: AACIShip, equips: NightBattleEquip[]) => number[]
 type AACIModule = typeof aaciModule
 
@@ -84,13 +87,8 @@ export default class AACIReporter extends BaseReporter implements Reporter {
                 (shipEquipDataSelectorFactory(shipId)(state) as EquipSelectorResult | undefined) ||
                 []
               )
-                .filter(
-                  (entry: [Partial<NightBattleEquip>?, Partial<NightBattleEquip>?, unknown?]) => {
-                    const [_equip, $equip] = entry
-                    return !!_equip && !!$equip
-                  },
-                )
-                .map(([_equip, $equip]) => ({ ...$equip, ..._equip }))
+                .filter((entry) => !!entry?.[0] && !!entry[1])
+                .map((entry) => ({ ...entry?.[1], ...entry?.[0] }))
               return [{ ...$ship, ..._ship } as AACIShip, equips as NightBattleEquip[]]
             },
           )

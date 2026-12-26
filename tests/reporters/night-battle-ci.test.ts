@@ -282,4 +282,50 @@ describe('NightBattleCIReporter', () => {
 
     expect(report).not.toHaveBeenCalled()
   })
+
+  it('skips empty equipment slots, which poi pads with undefined', () => {
+    window._decks = [{ api_ship: [1] }]
+    selectorState.store = {
+      sortie: { sortieMapId: 1 },
+      battle: { _status: { result: { deckHp: [20] } } },
+      const: { $ships: { 901: { api_stype: 13 } } },
+    }
+    selectorState.ships.set(1, [
+      ship({ api_ship_id: 501, api_stype: 13, api_luck: [10], api_kyouka: [0, 0, 0, 0, 1] }),
+      {},
+    ])
+    selectorState.equips.set(1, [
+      [equip({ id: 213 }), { api_name: 'torpedo' }],
+      undefined,
+      [equip({ id: 214 }), { api_name: 'torpedo' }],
+      undefined,
+    ])
+    const reporter = new NightBattleCIReporter()
+    const report = attachReportSpy(reporter)
+
+    reporter.processData(
+      {
+        api_deck_id: 1,
+        api_f_nowhps: [20],
+        api_f_maxhps: [40],
+        api_ship_ke: [0, 901],
+        api_flare_pos: [-1],
+        api_hougeki: {
+          api_at_eflag: [0],
+          api_at_list: [0],
+          api_df_list: [[1]],
+          api_si_list: [213],
+          api_sp_list: [9],
+          api_cl_list: [1],
+          api_damage: [[4]],
+        },
+      },
+      789,
+    )
+
+    expect(report).toHaveBeenCalledWith(
+      '/api/report/v2/night_battle_ci',
+      expect.objectContaining({ CI: 'SS_LMT_LMT', items: [213, 214], improvement: [0, 0] }),
+    )
+  })
 })
