@@ -176,4 +176,36 @@ describe('AACIReporter', () => {
       }),
     )
   })
+
+  it('skips empty equipment slots, which poi pads with undefined', () => {
+    window._decks = [{ api_ship: [1] }]
+    selectorState.ships.set(1, [
+      ship({ api_ship_id: 400, api_luck: [20], api_kyouka: [0, 0, 5, 0, 3], api_tyku: [70] }),
+      {},
+    ])
+    selectorState.equips.set(1, [
+      [equip({ id: 10, level: 2 }), { api_name: 'gun' }],
+      undefined,
+      [equip({ id: 11 }), { api_name: 'radar' }],
+      undefined,
+    ])
+    aaciState.getShipAACIs = vi.fn(() => [5])
+    const reporter = new AACIReporter()
+    const report = attachReportSpy(reporter)
+
+    reporter.handle(
+      'POST',
+      '/kcsapi/api_req_sortie/battle',
+      {
+        api_deck_id: 1,
+        api_kouku: { api_stage2: { api_e_count: 1 } },
+      },
+      {},
+    )
+
+    expect(report).toHaveBeenCalledWith(
+      '/api/report/v2/aaci',
+      expect.objectContaining({ items: [10, 11], improvement: [2, 0] }),
+    )
+  })
 })
